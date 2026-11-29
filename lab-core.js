@@ -1,4 +1,3 @@
-/* معمل Git التفاعلي — simulator core part 1: utils + state (no DOM, testable in node) */
 (function (global) {
 'use strict';
 
@@ -12,7 +11,6 @@ function fnv(str) {
 }
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
-/* LCS line diff: returns ops [{t:'='|'-'|'+', line}] */
 function diffLines(a, b) {
   var n = a.length, m = b.length;
   var dp = [];
@@ -35,7 +33,6 @@ function diffLines(a, b) {
   return ops;
 }
 
-/* changed hunks of other vs base: [{b0,b1,newLines}] (base line range -> replacement) */
 function hunks(base, other) {
   var ops = diffLines(base, other);
   var hs = [];
@@ -54,7 +51,6 @@ function hunks(base, other) {
   return hs;
 }
 
-/* reconstruct side lines over base range [u0,u1) using that side's hunks inside the range */
 function applyRange(bl, hs, u0, u1) {
   var res = [], k = u0, x = 0;
   while (x < hs.length && hs[x].b0 < u1) {
@@ -66,7 +62,6 @@ function applyRange(bl, hs, u0, u1) {
   return res;
 }
 
-/* 3-way merge of file maps. Returns {clean, files:{path:{content,conflict}}, conflicts:[path], theirsLabel} */
 function merge3(baseFiles, ourFiles, theirFiles, theirsLabel) {
   var label = theirsLabel || 'theirs';
   var paths = {};
@@ -77,10 +72,10 @@ function merge3(baseFiles, ourFiles, theirFiles, theirsLabel) {
   Object.keys(paths).sort().forEach(function (p) {
     var b = baseFiles[p], o = ourFiles[p], t = theirFiles[p];
     if (o === t) { if (o !== undefined) files[p] = { content: o }; return; }
-    if (b === o) { if (t !== undefined) files[p] = { content: t }; return; } /* only theirs touched */
-    if (b === t) { if (o !== undefined) files[p] = { content: o }; return; } /* only ours touched */
+    if (b === o) { if (t !== undefined) files[p] = { content: t }; return; }
+    if (b === t) { if (o !== undefined) files[p] = { content: o }; return; }
     if (b === undefined || o === undefined || t === undefined) {
-      /* added in both differently, or changed vs deleted */
+
       files[p] = { content: '<<<<<<< HEAD\n' + (o || '') + '\n=======\n' + (t || '') + '\n>>>>>>> ' + label, conflict: true };
       conflicts.push(p);
       return;
@@ -91,7 +86,7 @@ function merge3(baseFiles, ourFiles, theirFiles, theirsLabel) {
     while (io < ho.length || it < ht.length) {
       var no = ho[io], nt = ht[it];
       if (no && nt && no.b0 < nt.b1 && nt.b0 < no.b1) {
-        /* overlapping edits: grow union range */
+
         var u0 = Math.min(no.b0, nt.b0);
         var u1 = Math.max(no.b1, nt.b1);
         var so = io, st = it, moved = true;
@@ -126,7 +121,6 @@ function merge3(baseFiles, ourFiles, theirFiles, theirsLabel) {
   return { clean: conflicts.length === 0, files: files, conflicts: conflicts };
 }
 
-/* ---------- state ---------- */
 function freshState() {
   return {
     initialized: false,
@@ -227,7 +221,7 @@ global.GIT_CORE1 = {
   makeCommit: makeCommit, resolveRef: resolveRef
 };
 })(typeof window !== 'undefined' ? window : globalThis);
-/* معمل Git التفاعلي — simulator core part 2: commands */
+
 (function (global) {
 'use strict';
 var C = global.GIT_CORE1;
@@ -259,7 +253,6 @@ function workingClean(s) {
   return Object.keys(keys).every(function (k) { return s.files[k] === ht[k]; });
 }
 
-/* stat block like " 1 file changed, 2 insertions(+), 1 deletion(-)" */
 function changeStat(s, oldTree, newTree) {
   var paths = {};
   Object.keys(oldTree || {}).forEach(function (p) { paths[p] = 1; });
@@ -283,12 +276,10 @@ function changeStat(s, oldTree, newTree) {
   return str;
 }
 
-/* ---------- output helpers ---------- */
 function L(text, cls) { return { text: text, cls: cls || '' }; }
 function err(text) { return L(text, 't-err'); }
 function dim(text) { return L(text, 't-dim'); }
 
-/* ---------- per-command handlers: h(s, args, tok) -> lines[] ---------- */
 var H = {};
 
 H.init = function (s) {
@@ -354,13 +345,13 @@ H.status = function (s) {
     if (s.merging && s.merging.conflicts.indexOf(p) !== -1) { unmerged.push(p); return; }
     var w = s.files[p], idx = s.index[p], c = ht[p];
     var idxVal = idx && idx.deleted ? undefined : idx;
-    /* staged vs HEAD */
+
     if (idx !== undefined || c !== undefined) {
       if (idx && idx.deleted && c !== undefined) staged.push(['deleted', p]);
       else if (idxVal !== undefined && c === undefined) staged.push(['new file', p]);
       else if (idxVal !== undefined && c !== undefined && idxVal !== c) staged.push(['modified', p]);
     }
-    /* unstaged vs index */
+
     var base = idx !== undefined ? idxVal : c;
     if (w === undefined && base !== undefined) unstaged.push(['deleted', p]);
     else if (w !== undefined && base !== undefined && w !== base) unstaged.push(['modified', p]);
@@ -417,7 +408,7 @@ H.add = function (s, args) {
     else if (s.index[p] !== undefined || htA[p] !== undefined) { s.index[p] = { deleted: true }; added.push(p); }
     else missing.push(p);
   });
-  /* resolving conflicts: adding a conflicted path marks it resolved */
+
   if (s.merging) {
     s.merging.conflicts = s.merging.conflicts.filter(function (p) {
       return added.indexOf(p) === -1;
@@ -471,7 +462,6 @@ H.commit = function (s, args) {
   if (stat) out.push(L(stat));
   return out;
 };
-
 
 function graphLog(s, oneline, all) {
   var tips = [];
@@ -730,7 +720,7 @@ function mergeInto(s, otherId, label, otherName) {
     dim('hint: خلص الـ merge الحالي (commit) أو كانسلها بـ git merge --abort')];
   if (h === otherId || C.isAncestor(s, otherId, h)) return [L('Already up to date.')];
   if (!h || C.isAncestor(s, h, otherId)) {
-    /* fast-forward */
+
     out.push(L('Updating ' + (h ? short(h) : '(empty)') + '..' + short(otherId)));
     out.push(L('Fast-forward', 't-ok'));
     var nt = C.treeAt(s, otherId);
@@ -754,7 +744,7 @@ function mergeInto(s, otherId, label, otherName) {
     if (stat2) out.push(L(stat2));
     return out;
   }
-  /* conflicts */
+
   Object.keys(m.files).forEach(function (p) { s.files[p] = m.files[p].content; });
   s.merging = { theirs: otherId, base: base, conflicts: m.conflicts.slice() };
   m.conflicts.forEach(function (p) {
@@ -962,7 +952,7 @@ H.clone = function (s, args) {
   fresh.initialized = true;
   fresh.dirName = dir;
   fresh.config = s.config;
-  /* sample remote project */
+
   var readme = '# ' + dir + '\n\nمشروع تجريبي اتعمله clone من GitHub.\n';
   var idx = '<!DOCTYPE html>\n<html>\n<head><title>' + dir + '</title></head>\n<body>\n  <h1>أهلاً من ' + dir + '</h1>\n</body>\n</html>';
   var c1tree = { 'README.md': readme, 'index.html': idx };

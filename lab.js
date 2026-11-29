@@ -1,11 +1,9 @@
-/* معمل Git التفاعلي — part 3: parser, shell builtins, missions, terminal UI */
 (function (global) {
 'use strict';
 var C = global.GIT_CORE1;
 var H = global.GIT_HANDLERS;
 var U = global.GIT_CMD_UTIL;
 
-/* ---------- tokenizer (quotes aware) ---------- */
 function tokenize(line) {
   var toks = [], cur = '', q = null, i;
   for (i = 0; i < line.length; i++) {
@@ -24,7 +22,6 @@ function tokenize(line) {
   return toks;
 }
 
-/* ---------- command registry (for help + hero stat) ---------- */
 var COMMANDS = [
   ['git init','يعمل repo جديد في الفولدر'],
   ['git config','يظبط اسمك وإيميلك وإعدادات Git'],
@@ -57,7 +54,6 @@ var COMMANDS = [
   ['help','القايمة دي']
 ];
 
-/* ---------- shell builtins ---------- */
 function shellBuiltin(s, toks) {
   var cmd = toks[0], args = toks.slice(1);
   if (cmd === 'ls') {
@@ -96,7 +92,6 @@ function shellBuiltin(s, toks) {
 
 var HELP_TEXT = COMMANDS.map(function (c) { return { text: '  ' + c[0] + '  —  ' + c[1], cls: 't-dim' }; });
 
-/* ---------- dispatcher ---------- */
 function runLine(s, line) {
   var toks = tokenize(line.trim());
   if (!toks.length) return { lines: [] };
@@ -117,7 +112,6 @@ function runLine(s, line) {
   return { lines: [{ text: 'bash: ' + cmd + ': command not found — اكتب help لقايمة الأوامر', cls: 't-err' }] };
 }
 
-/* ---------- missions ---------- */
 var MISSIONS = [
   { id: 'identity', title: 'عرّف Git مين انت',
     desc: 'قبل أي commit، Git محتاج يعرف اسمك وإيميلك عشان يمضي شغلك بيهم.',
@@ -216,7 +210,6 @@ var MISSIONS = [
 
 global.GIT_LAB_META = { commands: COMMANDS.length, missions: MISSIONS.length };
 
-/* ---------- terminal UI (browser only) ---------- */
 if (typeof document === 'undefined') {
   global.GIT_LAB = { runLine: runLine, MISSIONS: MISSIONS, COMMANDS: COMMANDS };
   return;

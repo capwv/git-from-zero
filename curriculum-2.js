@@ -1,4 +1,3 @@
-/* Curriculum part 2: remotes, push/pull, GitHub flow, PRs, README, gitignore, undo, capstone */
 var CURRICULUM = window.CURRICULUM || [];
 CURRICULUM.push(
 {

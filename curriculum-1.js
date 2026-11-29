@@ -1,4 +1,3 @@
-/* Curriculum part 1: intro, setup, first repo, history, branches, merging, conflicts */
 var CURRICULUM = window.CURRICULUM || [];
 CURRICULUM.push(
 {
