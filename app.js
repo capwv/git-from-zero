@@ -113,15 +113,16 @@
     var nav = document.getElementById('nav');
     nav.innerHTML = '';
     CURRICULUM.forEach(function (l, idx) {
-      var item = document.createElement('button');
-      item.type='button';
+      var item = document.createElement('a');
+      item.href = '#' + l.id;
       item.className = 'nav-item';
+      item.style.textDecoration = 'none';
       item.dataset.id = l.id;
       item.innerHTML = '<span class="check">' + (progress.done[l.id] ? '✓' : '') + '</span>' +
         '<span class="num">' + (idx + 1) + '</span><span>' + esc(l.nav) + '</span>';
       item.addEventListener('click', function () {
-        openLesson(l.id);
         document.getElementById('sidebar').classList.remove('open');
+        if (location.hash === '#' + l.id) openLesson(l.id);
       });
       nav.appendChild(item);
     });
@@ -185,10 +186,10 @@
     }
 
     document.getElementById('prev-btn').addEventListener('click', function () {
-      if (idx > 0) openLesson(CURRICULUM[idx - 1].id);
+      if (idx > 0) goToLesson(CURRICULUM[idx - 1].id);
     });
     document.getElementById('next-btn').addEventListener('click', function () {
-      if (idx < CURRICULUM.length - 1) openLesson(CURRICULUM[idx + 1].id);
+      if (idx < CURRICULUM.length - 1) goToLesson(CURRICULUM[idx + 1].id);
     });
 
     document.querySelectorAll('.nav-item').forEach(function (n) {
@@ -306,8 +307,30 @@
     document.getElementById('sidebar').classList.toggle('open');
   });
 
-  document.getElementById('lab-link').onclick=()=>{document.getElementById('hero').style.display='none';document.getElementById('lesson').style.display='none';document.getElementById('lab').hidden=false;document.getElementById('sidebar').classList.remove('open');if(window.GIT_LAB_FOCUS)window.GIT_LAB_FOCUS();};
-  document.getElementById('home-link').onclick=()=>{document.getElementById('lab').hidden=true;document.getElementById('lesson').style.display='none';document.getElementById('hero').style.display='block';};
+  function showHome() {
+    document.getElementById('lab').hidden = true;
+    document.getElementById('lesson').style.display = 'none';
+    document.getElementById('hero').style.display = 'block';
+    document.getElementById('sidebar').classList.remove('open');
+    document.querySelectorAll('.nav-item').forEach(function (n) { n.classList.remove('active'); });
+    currentLesson = null;
+  }
+
+  function goToLesson(id) {
+    var target = '#' + id;
+    if (location.hash === target) openLesson(id);
+    else location.hash = target;
+  }
+
+  function routeFromHash() {
+    var id = decodeURIComponent((location.hash || '').slice(1));
+    if (CURRICULUM.some(function (l) { return l.id === id; })) openLesson(id);
+    else if (!location.hash) showHome();
+  }
+  window.addEventListener('hashchange', routeFromHash);
+
+  document.getElementById('lab-link').onclick=()=>{if(location.hash)history.pushState(null,'',location.pathname+location.search);document.getElementById('hero').style.display='none';document.getElementById('lesson').style.display='none';document.getElementById('lab').hidden=false;document.getElementById('sidebar').classList.remove('open');if(window.GIT_LAB_FOCUS)window.GIT_LAB_FOCUS();};
+  document.getElementById('home-link').onclick=()=>{if(location.hash)location.hash='';else showHome();};
   document.getElementById('start-btn').onclick=()=>{document.querySelector('.nav-item').click();};
 
   (function fillStats(){
@@ -321,4 +344,5 @@
 
   buildNav();
   refreshProgressUI();
+  routeFromHash();
 })();
